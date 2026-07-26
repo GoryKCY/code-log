@@ -22,193 +22,39 @@ g++ -std=c++14 -O2 -Wall -Wextra -Wshadow -o program $1.cpp
 ./compile.sh main
 ```
 
+## launch.json 初始化配置
+ 
+launch 是调试程序 gdb 读取的参数文件
+点击右侧调试中的 建立 launch.json, 选择 gdb 启动
+program 是你编译出来的 exe 的位置, 所以要用 tasks 里面 -o 的文件地址
+agrs 是可以进行配置输入输出的参数, 注意, 参数之间是独立的字符串, 要用 逗号 隔开
+例子: 
+```json
+"program": "${workspaceFolder}/bin\\${fileBasenameNoExtension}.exe" ,
+"args": [
+  "<","'${workspaceFolder}/file/in'",
+  ">","'${workspaceFolder}/file/out'",
+  "2>","'${workspaceFolder}/file/err'",
+],
+```
+## tasks.json
+
+tasks 是编译器读取的 参数文件, 负责编译
+ctrl + shift + b 点击页面上的齿轮进行 tasks.json 的新建
+```json
+"args": [
+  "-fdiagnostics-color=always",
+  "-g",
+  "${file}",
+  "-o",
+  "${workspaceFolder}/bin\\${fileBasenameNoExtension}.exe"
+],
+```
+这些都是你熟悉的编译参数
+
 ## 手动扩栈
 ```cpp
 #pragma comment(linker, "/STACK:268435456")
-```
-
-## Debug Tools head file
-
-记得配置 include path 这个要放文件夹路径 然后实际上使用的时候
-可以到 c_cpp_properties.json 里面配置 include path 还有在这个 json 里面配置宏
-要不怕你交上去的时候没有那个宏就报错了
-
-```cpp
-#ifndef DEBUG_H
-#define DEBUG_H
-
-#include <bits/stdc++.h>
-using namespace std;
-
-/* ================= 输出容器 ================= */
-
-template<typename T>
-inline ostream& operator<<(ostream& os, const vector<T>& v) {
-  os << "[";
-  for (auto it = v.begin(); it != v.end(); ++it)
-    os << *it << (next(it) == v.end() ? "]" : ", ");
-  return os;
-}
-
-template<typename T>
-inline ostream& operator<<(ostream& os, const set<T>& s) {
-  os << "{";
-  for (auto it = s.begin(); it != s.end(); ++it)
-    os << *it << (next(it) == s.end() ? "}" : ", ");
-  return os;
-}
-
-template<typename K, typename V>
-inline ostream& operator<<(ostream& os, const map<K,V>& m) {
-  os << "{";
-  for (auto it = m.begin(); it != m.end(); ++it)
-    os << "{" << it -> first << ":" << it -> second << "}"
-       << (next(it) == m.end() ? "}" : ", ");
-  return os;
-}
-
-template<typename A, typename B>
-inline ostream& operator<<(ostream& os, const pair<A,B>& p) {
-  return os << "(" << p.first << ", " << p.second << ")";
-}
-
-/* ================= dbug（用 cout） ================= */
-
-template<typename T>
-inline void _dbug(const char* name, const T& x) {
-  cout << "[DBG] " << name << ": " << x << '\n';
-}
-
-inline void _dbug(const char* name, const string& x) {
-  cout << "[DBG] " << name << ": \"" << x << "\"\n";
-}
-
-/* ================= 开关 ================= */
-
-#ifdef LOCAL
-#define dbug(x) _dbug(#x, x)
-#else
-#define dbug(x) ((void)0)
-#endif
-
-#endif // DEBUG_H
-```
-或者完全形态 : 
-```cpp
-#ifndef DEBUG_H
-#define DEBUG_H
-
-#include <bits/stdc++.h>
-using namespace std;
-
-/* ================= 基础容器 ================= */
-
-// vector
-template<typename T>
-ostream& operator<<(ostream& os, const vector<T>& v) {
-  os << "[";
-  for (size_t i = 0; i < v.size(); ++i) {
-    os << v[i];
-    if (i + 1 != v.size()) os << ", ";
-  }
-  return os << "]";
-}
-
-// vector<vector> —— 空时输出 []，非空时每个内层换行
-template<typename T>
-ostream& operator<<(ostream& os, const vector<vector<T>>& v) {
-  if (v.empty()) {
-    return os << "[]";
-  }
-  os << "[\n";
-  for (size_t i = 0; i < v.size(); ++i) {
-    os << "  " << v[i];
-    if (i + 1 != v.size()) os << ",";
-    os << "\n";
-  }
-  return os << "]";
-}
-
-// array
-template<typename T, size_t N>
-ostream& operator<<(ostream& os, const array<T, N>& a) {
-  os << "[";
-  for (size_t i = 0; i < N; ++i) {
-    os << a[i];
-    if (i + 1 != N) os << ", ";
-  }
-  return os << "]";
-}
-
-// set
-template<typename T>
-ostream& operator<<(ostream& os, const set<T>& s) {
-  os << "{";
-  for (auto it = s.begin(); it != s.end(); ++it) {
-    os << *it;
-    if (next(it) != s.end()) os << ", ";
-  }
-  return os << "}";
-}
-
-// map
-template<typename K, typename V>
-ostream& operator<<(ostream& os, const map<K, V>& m) {
-  os << "{";
-  for (auto it = m.begin(); it != m.end(); ++it) {
-    os << "{" << it->first << ":" << it->second << "}";
-    if (next(it) != m.end()) os << ", ";
-  }
-  return os << "}";
-}
-
-// pair
-template<typename A, typename B>
-ostream& operator<<(ostream& os, const pair<A, B>& p) {
-  return os << "(" << p.first << ", " << p.second << ")";
-}
-
-/* ================= tuple ================= */
-template<typename... Ts>
-ostream& operator<<(ostream& os, const tuple<Ts...>& t) {
-  os << "(";
-  apply([&](const auto&... xs) {
-    size_t i = 0;
-    ((os << xs << (++i != sizeof...(Ts) ? ", " : "")), ...);
-  }, t);
-  return os << ")";
-}
-
-/* ================= 结构体宏 ================= */
-
-#define DBG_STRUCT(StructType, ...) \
-ostream& operator<<(ostream& os, const StructType& s) { \
-  os << #StructType << "{"; \
-  __VA_ARGS__ \
-  os << "}"; \
-  return os; \
-}
-
-#define DBG_MEMBER(m) os << #m << ":" << s.m << ", "
-
-/* ================= dbug ================= */
-
-template<typename T>
-void _dbug(const char* name, const T& x) {
-  cout << "[DBG] " << name << " = " << x << '\n';
-}
-
-inline void _dbug(const char* name, const string& x) {
-  cout << "[DBG] " << name << " = \"" << x << "\"\n";
-}
-
-#ifdef LOCAL
-#define dbug(x) _dbug(#x, x)
-#else
-#define dbug(x) ((void)0)
-#endif
-
-#endif // DEBUG_H
 ```
 
 ## 指令集 
@@ -413,54 +259,48 @@ signed main() {
 
 ## 对拍程序
 ```cpp
-#include <bits/stdc++.h>
+#include  <bits/stdc++.h>
 using namespace std;
 
-int main() {
-	cout << "duipai START !!! \n";
-	
-	for (int T = 1; T <= 10; T++) {
-		system("generator.exe > in.txt");
-		
+#define ifs ifstream
+#define info(a) string(istreambuf_iterator<char>(a), {})
+#define sys system
 
-		double mb = clock();
-		system("..\\solve.exe < in.txt > my.out");
-		double me = clock();
-		double tim = double(me - mb) / CLOCKS_PER_SEC;
-		
-		system("brute.exe < in.txt > std.out");
-		
-		if (tim > 2.0) {
-			ifstream in("in.txt"), my("my.out"), std("std.out");
-			cout << "TLE on testcase " << T << " || " << " time: " << tim << "s\n"; 
-			cout << "TEST INFOR : \n" << string(istreambuf_iterator<char>(in), {}) << endl;
-			cout << "MY OUTPUT:\n" << string(istreambuf_iterator<char>(my), {}) << endl;
-			cout << "STD OUTPUT:\n" << string(istreambuf_iterator<char>(std), {}) << endl;
-			cout << endl << endl; 
-			continue; 
-		} else if (system("fc my.out std.out > nul")) {
-			ifstream in("in.txt"), my("my.out"), std("std.out");
-			cout << "WA on testcase: " << T << " || " << " time: " << tim << "s\n"; 
-			cout << "TEST INFOR : \n" << string(istreambuf_iterator<char>(in), {}) << endl;
-			cout << "MY OUTPUT:\n" << string(istreambuf_iterator<char>(my), {}) << endl;
-			cout << "STD OUTPUT:\n" << string(istreambuf_iterator<char>(std), {}) << endl;
-			cout << endl << endl; 
-			continue; 
-		}
-		
-		cout << "AC on testcase " << T << endl;
-	}
-	cout << "Done\n";
-	int n; cin >> n;
-	return 0;
+int main() {
+  cout << "S: " << "\n";
+  for (int i = 1; i <= 100; i ++) {
+    sys("gen.exe > in.txt");
+    double mb = clock();
+    sys("A.exe < in.txt > my.out");
+    double me = clock();
+    int tim = (me - mb) / CLOCKS_PER_SEC; 
+    sys("bru.exe < in.txt > std.out");
+  
+    ifs in("in.txt"), my("my.out"), std("std.out");
+  
+    if (tim > 2.0) {
+      cout << "TLE ON TEST CASE: " << i << "\n";
+      cout << info(in) << "\n";
+      cout << info(my) << "\n";
+      cout << info(std) << "\n";
+    } else if (sys("dc my.out std.out > nul")) {
+      cout << "WA ON TEST CASE: " << i << "\n";
+      cout << info(in) << "\n";
+      cout << info(my) << "\n";
+      cout << info(std) << "\n";
+    } else {
+      cout << "AC ON TEST CASE: " << i << "\n";
+    }
+  }
+  return 0;
 }
 
 wrong answer 和 tle 那里可以直接 break 然后去看 out 文件即可
 文件目录 : 
 duipai/
-├── brute.cpp       # 暴力对拍程序
+├── bru.cpp       # 暴力对拍程序
 ├── duipai.cpp      # 当前正在运行的对拍脚本
-├── generator.cpp   # 数据生成器
+├── gen.cpp   # 数据生成器
 ├── in.txt          # 生成的测试输入数据
 ├── my.out          # 你的程序输出
 ├── std.out         # 标准/暴力程序输出
@@ -516,9 +356,9 @@ int get_num(int n, int i, int k) {
 ## 常用函数大全
 ```cpp
 一、<cmath> — 浮点运算核心 基础运算 
-double abs(double x);             // 绝对值（对整数用 std::abs 在 <cstdlib>）
-double fabs(double x);            // 同上，C 风格
-double fmod(double x, double y);  // 浮点取余（符号同 x）
+double abs(double x);                        // 绝对值（对整数用 std::abs 在 <cstdlib>）
+double fabs(double x);                       // 同上，C 风格
+double fmod(double x, double y);             // 浮点取余（符号同 x）
 double remainder(double x, double y);        // IEEE 余数，向最近偶数舍入
 double fma(double x, double y, double z);    // x*y+z，只舍入一次，精确
 double hypot(double x, double y);            // sqrt(x^2 + y^2)，防溢出
@@ -526,41 +366,42 @@ double hypot(double x, double y, double z);  // 三维（C++17）
 double copysign(double x, double y);         // 取 y 的符号，x 的量值
 double nextafter(double from, double to);    // from 往 to 方向的下一个可表示值
 double fdim(double x, double y);             // max(x - y, 0.0)
-double fmin / fmax;  // 浮点版 min/max，但对 NaN 行为不同
-double clamp(double x, double lo, double hi);  // C++17
-舍入 / 取整 double floor(double x);            // 向下取整
-double ceil(double x);                         // 向上取整
-double trunc(double x);                        // 向零取整（截断小数）
-double round(double x);                        // 四舍五入（0.5 时远离零）
+double fmin / fmax;                          // 浮点版 min/max，但对 NaN 行为不同
+double clamp(double x, double lo, double hi);// C++17
+
+舍入 / 取整 
+double floor(double x);       // 向下取整
+double ceil(double x);        // 向上取整
+double trunc(double x);       // 向零取整（截断小数）
+double round(double x);       // 四舍五入（0.5 时远离零）
 double nearbyint(double x);   // 四舍五入到最近整数，受当前舍入模式影响
 double rint(double x);        // 同上，但可能抛 FE_INEXACT
 long long llround(double x);  // round 后转 long long
 long long llrint(double x);   // rint 后转 long long
 
-竞赛中最常用的三个：floor, ceil,
-round。 三角函数 double sin / cos / tan(double x);
+竞赛中最常用的三个：floor, ceil,round。 
+double sin / cos / tan(double x);   // 三角函数
 double asin / acos / atan(double x);
-double atan2(double y, double x);  // 极角 atan2(y, x)，返回 (-π, π]，处理象限
-double sinh / cosh / tanh;         // 双曲函数
-atan2 是计算几何的基石：求向量(x, y)
-的极角，自动处理 x = 0 和象限问题。 指数 / 对数 /
-                     幂 double pow(double base, double exp);  // base^exp
-double sqrt(double x);                                        // √x
-double cbrt(double x);                                        // ³√x（C++11）
-double exp(double x);                                         // e^x
-double exp2(double x);                                        // 2^x
-double expm1(double x);  // e^x - 1，x 很小时更精确
-double log(double x);    // ln(x)
-double log2(double x);   // log₂(x)
-double log10(double x);  // log₁₀(x)
-double log1p(double x);  // ln(1 + x)，x 很小时更精确
-误差函数（概率 /
-    几何积分相关） double erf(double x);  // 误差函数 2/√π ∫₀ˣ e^(-t²) dt
-double erfc(double x);                    // 1 - erf(x)
-double tgamma(double x);                  // Γ 函数 = (x-1)!
-double lgamma(double x);                  // ln|Γ(x)|
+double atan2(double y, double x);   // 极角 atan2(y, x)，返回 (-π, π]，处理象限
+double sinh / cosh / tanh;          // 双曲函数an2 是计算几何的基石：求向量(x, y)的极角，自动处理 x = 0 和象限问题。 指数 / 对数 /幂 
+double pow(double base, double exp);// base^exp
+double sqrt(double x);              // √x
+double cbrt(double x);              // ³√x（C++11）
+double exp(double x);               // e^x
+double exp2(double x);              // 2^x
+double expm1(double x);             // e^x - 1，x 很小时更精确
+double log(double x);               // ln(x)
+double log2(double x);              // log₂(x)
+double log10(double x);             // log₁₀(x)
+double log1p(double x);             // ln(1 + x)，x 很小时更精确误差函数（概率 /几何积分相关） 
+double erf(double x);               // 误差函数 2/√π ∫₀ˣ e^(-t²) dt
+double erfc(double x);              // 1 - erf(x)
+double tgamma(double x);            // Γ 函数 = (x-1)!
+double lgamma(double x);            // ln|Γ(x)|
 
-二、<complex> — 复数是二维向量 using C = complex<double>;
+二、<complex> — 复数是二维向量 
+
+using C = complex<double>;
 
 C a(1, 2), b(3, 4);
 
@@ -579,8 +420,10 @@ C pol = polar(r, theta);  // 极坐标 -> 复数 (r·cosθ, r·sinθ)
 double norm_sq = norm(a);  // x² + y²（不开根，比 abs 快）
 竞赛技巧：复数天然支持点旋转。点 p 绕原点旋转 θ 弧度：p *= polar(1.0, theta);
 
-三、<numbers>(C++ 20) — 数学常数 using namespace std::numbers;
+三、<numbers>(C++ 20) — 数学常数 
+using namespace std::numbers;
 
+C++ 17 没有的话自己写：constexpr double PI = acos(-1.0);
 double pi_v = pi;              // π
 double e_v = e;                // e
 double sqrt2 = sqrt2;          // √2
@@ -589,10 +432,11 @@ double phi = phi;              // 黄金比例 (1+√5)/2
 double ln2 = ln2;              // ln 2
 double ln10 = ln10;            // ln 10
 double gamma = egamma;         // 欧拉-马歇罗尼常数 γ
-C++ 17 没有的话自己写：constexpr double PI = acos(-1.0);
 
-四、<numeric> — 整数数学 int g = gcd(a, b);  // C++17
 
+四、<numeric> — 整数数学 
+
+int g = gcd(a, b);  // C++17
 int l = lcm(a, b);                           // C++17
 int t = midpoint(l, r);                      // C++20, l+(r-l)/2 不会溢出
 int g = reduce(v.begin(), v.end(), 0, gcd<int, int>);  // C++17 参数化 reduce
@@ -631,133 +475,12 @@ a = a.cshift(-1);  // 循环右移
 
 // slice：子集操作
 slice_array<double> sub = a[slice(0, 3, 2)];  // a[0], a[2], a[4]
-
-七、<random> — 随机数 mt19937_64
-
-rng(chrono::steady_clock::now().time_since_epoch().count());
-uniform_real_distribution<double> dis(0.0, 1.0);
-uniform_int_distribution<int> idis(l, r);
-double rnd = dis(rng);
-int dice = idis(rng);
-shuffle(v.begin(), v.end(), rng);
-
-八、自定义几何模板 (非内置但必备) 这些没有内置，需要自己写，但格式非常固定：
-
-using ld = long double;
-const ld EPS = 1e-9;
-
-int sgn(ld x) { return (x > EPS) - (x < -EPS); }
-
-struct Pt {
-  ld x, y;
-  Pt operator+(Pt b) const { return {x + b.x, y + b.y}; }
-  Pt operator-(Pt b) const { return {x - b.x, y - b.y}; }
-  Pt operator*(ld k) const { return {x * k, y * k}; }
-  Pt operator/(ld k) const { return {x / k, y / k}; }
-  ld dot(Pt b) const { return x * b.x + y * b.y; }
-  ld cross(Pt b) const { return x * b.y - y * b.x; }
-  ld len() const { return hypot(x, y); }
-  ld len2() const { return x * x + y * y; }
-  ld angle() const { return atan2(y, x); }
-  Pt rotate(ld t) const {  // 逆时针旋转 t 弧度
-    ld c = cos(t), s = sin(t);
-    return {x * c - y * s, x * s + y * c};
-  }
-  Pt norm() const { return *this / len(); }  // 单位向量
-};
-
-// 叉积：判断左右/面积
-ld cross(Pt a, Pt b) { return a.cross(b); }
-ld cross(Pt a, Pt b, Pt c) { return (b - a).cross(c - a); }
-
-// 点积：投影/角度
-ld dot(Pt a, Pt b) { return a.dot(b); }
-ld dot(Pt a, Pt b, Pt c) { return (b - a).dot(c - a); }
-
-// 距离
-ld dist(Pt a, Pt b) { return (a - b).len(); }
-ld dist2(Pt a, Pt b) { return (a - b).len2(); }
-
-// 点 c 到线段 ab 的最近点
-Pt project(Pt a, Pt b, Pt c) {
-  Pt ab = b - a;
-  ld t = (c - a).dot(ab) / ab.len2();
-  t = clamp(t, 0.0L, 1.0L);
-  return a + ab * t;
-}
-ld dist_to_seg(Pt a, Pt b, Pt c) { return dist(c, project(a, b, c)); }
-
-// 两线段是否相交（严格）
-bool intersect(Pt a, Pt b, Pt c, Pt d) {
-  auto on = [](Pt a, Pt b, Pt c) {
-    return sgn((a - c).cross(b - c)) == 0 && sgn((a - c).dot(b - c)) <= 0;
-  };
-  if (on(a, b, c) || on(a, b, d) || on(c, d, a) || on(c, d, b)) return true;
-  return sgn(cross(a, b, c)) * sgn(cross(a, b, d)) < 0 &&
-         sgn(cross(c, d, a)) * sgn(cross(c, d, b)) < 0;
-}
-
-// 点到直线的距离
-ld dist_to_line(Pt a, Pt b, Pt c) { return abs(cross(a, b, c)) / dist(a, b); }
-
-// 多边形面积（带符号：逆时针正，顺时针负）
-ld polygon_area(vector<Pt> poly) {
-  ld area = 0;
-  for (int i = 0; i < sz(poly); i++)
-    area += poly[i].cross(poly[(i + 1) % sz(poly)]);
-  return area / 2;
-}
-
-// 两直线交点 (a->b 与 c->d)，假定不平行
-Pt line_intersection(Pt a, Pt b, Pt c, Pt d) {
-  ld s1 = cross(c, d, a), s2 = cross(c, d, b);
-  return (a * s2 - b * s1) / (s2 - s1);
-}
-
-// 点是否在多边形内
-int point_in_polygon(vector<Pt>& poly, Pt p) {
-  int n = sz(poly), wn = 0;
-  for (int i = 0; i < n; i++) {
-    if (sgn(dist_to_seg(poly[i], poly[(i + 1) % n], p)) == 0) return 0;  // 边上
-    if (poly[i].y <= p.y) {
-      if (poly[(i + 1) % n].y > p.y &&
-          sgn(cross(poly[i], poly[(i + 1) % n], p)) > 0)
-        wn++;
-    } else {
-      if (poly[(i + 1) % n].y <= p.y &&
-          sgn(cross(poly[i], poly[(i + 1) % n], p)) < 0)
-        wn--;
-    }
-  }
-  return wn ? 1 : -1;  // 1=内部, -1=外部
-}
-九、常用浮点技巧
-// 比较
-bool eq(ld a, ld b) { return sgn(a - b) == 0; }
-bool ls(ld a, ld b) { return sgn(a - b) < 0; }
-bool le(ld a, ld b) { return sgn(a - b) <= 0; }
-
-// 弧度制角度转换
-const ld PI = acos(-1.0L);
-ld deg2rad(ld d) { return d * PI / 180; }
-ld rad2deg(ld r) { return r * 180 / PI; }
-
-// 角度标准化到[-PI, PI)
-ld norm_angle(ld a) {
-  while (a >= PI) a -= 2 * PI;
-  while (a < -PI) a += 2 * PI;
-  return a;
-}
-
-// 三角形面积（海伦公式）
-ld triangle_area(ld a, ld b, ld c) {
-  ld p = (a + b + c) / 2;
-  return sqrt(max(0.0L, p * (p - a) * (p - b) * (p - c)));
-}
 ```
 
 ## 自动取模基本类型 : mint
 ```cpp
+using mint = ModInt<998'244'353>;
+
 template <unsigned M_> struct ModInt {
   static constexpr unsigned M = M_;
   unsigned x;
@@ -799,101 +522,6 @@ template <unsigned M_> struct ModInt {
   const { return (x != a.x); } friend std::ostream &operator<<(std::ostream
   &os, const ModInt &a) { return os << a.x; }
 };
-
-struct mint {
-  static int mod;
-  int val;
-
-  // 构造函数
-  mint() : val(0) {}
-  mint(int x) : val(x % mod) {
-    if (val < 0) val += mod;
-  }
-
-  explicit operator int() const { return val; }
-  int get() const { return val; }
-
-  mint operator-() const { return mint(-val); }
-
-  mint& operator+=(const mint& rhs) {
-    val += rhs.val;
-    if (val >= mod) val -= mod;
-    return *this;
-  }
-  mint& operator-=(const mint& rhs) {
-    val -= rhs.val;
-    if (val < 0) val += mod;
-    return *this;
-  }
-  mint& operator*=(const mint& rhs) {
-    val = static_cast<int>((long long)val * rhs.val % mod);
-    return *this;
-  }
-  mint& operator/=(const mint& rhs) {
-    *this *= rhs.inv();
-    return *this;
-  }
-
-  friend mint operator+(mint lhs, const mint& rhs) { return lhs += rhs; }
-  friend mint operator-(mint lhs, const mint& rhs) { return lhs -= rhs; }
-  friend mint operator*(mint lhs, const mint& rhs) { return lhs *= rhs; }
-  friend mint operator/(mint lhs, const mint& rhs) { return lhs /= rhs; }
-
-  friend bool operator==(const mint& lhs, const mint& rhs) {
-    return lhs.val == rhs.val;
-  }
-  friend bool operator!=(const mint& lhs, const mint& rhs) {
-    return !(lhs == rhs);
-  }
-
-  friend mint& operator++(mint& x) {
-    x += 1;
-    return x;
-  }
-
-  friend mint operator++(mint& x, int32_t) {
-    mint tmp = x;
-    x += 1;
-    return tmp;
-  }
-
-  friend mint& operator--(mint& x) {
-    x -= 1;
-    return x;
-  }
-
-  friend mint operator--(mint& x, int32_t) {
-    mint tmp = x;
-    x -= 1;
-    return tmp;
-  }
-
-  mint inv() const { 
-    return pow(mod - 2); }
-
-  mint pow(int p) const {
-    assert(p >= 0);
-    mint res = 1, base = *this;
-    while (p) {
-      if (p & 1) res *= base;
-      base *= base;
-      p >>= 1;
-    }
-    return res;
-  }
-
-  friend std::istream& operator>>(std::istream& is, mint& x) {
-    long long v;
-    is >> v;
-    x = mint(v);
-    return is;
-  }
-  friend std::ostream& operator<<(std::ostream& os, const mint& x) {
-    return os << x.val;
-  }
-};
-
-int mint::mod = 998244353;
 ```
 
 ## 10 的幂次查表
@@ -932,22 +560,7 @@ int fp(int x, int p, int mod) {
   }
   return res ; 
 }
-
-int fp(int x, int p) {
-  int res = 1, base = x; 
-  while (p) {
-    if (p & 1) res *= base;
-    base *= base , p >>= 1 ;
-  }
-  return res ; 
-}
 ```
-```cpp
-int lcm(int a , int b) { 
-  return a / __gcd(a , b) * b ; 
-} 
-```
-
 ## 逆元
 ```cpp
 // 存在条件 : x % mod != 0 , x 逆元存在 即 x 不能是 mod 的整数倍
@@ -994,7 +607,7 @@ map<int, int> cal_fac(int n) {
 ```cpp
 vector<vector<int>> C;
 
-void generate_c(int n) {
+void init(int n) {
   C.assign(n + 1, vector<int>(n + 1, 0));
   for (int i = 1 ; i <= n ; i ++) { 
     C[i][0] = C[i][i] = 1;
@@ -1008,7 +621,6 @@ int cmb(int n, int k) {
   if (k < 0 || k > n) return 0;
   return C[n][k];
 }
-
 ```
 
 ## 更好的组合数
@@ -1023,7 +635,7 @@ void init() {
   for(int i = 2; i <= N - 1; i ++) fact[i] = (fact[i - 1] * i) % mod;
 }
 
-int fp(int x, int p, int mod) {
+int fp(int x, int p) {
   int res = 1 , base = x ; 
   while (p) {
     if (p & 1) (res *= base) %= mod ; 
@@ -1032,8 +644,8 @@ int fp(int x, int p, int mod) {
   return res ; 
 }
 
-int inv (int x , int mod) { 
-  return fp(x , mod - 2 , mod) ; 
+int inv (int x) { 
+  return fp(x , mod - 2) ; 
 }
 
 int cmb(int n, int k) {
@@ -1046,11 +658,10 @@ int cmb(int n, int k) {
 ## 阶乘
 ```cpp
 vector<int> fact(N);
-void inti() {
+void init() {
   fact[0] = fact[1] = 1;
   for(int i = 2; i <= N - 1; i ++) fact[i] = (fact[i - 1] * i) % mod;
 }
-
 ```
 
 # 常见工具
@@ -1187,15 +798,6 @@ string bit(int x) {
 }
 ```
 
-## 列表取模
-```cpp
-int MOD(vector<int> vec) {
-  int res = 1;
-  for(const auto &a : vec) res = (res % mod * a % mod) % mod;
-  return res % mod;
-}
-```
-
 # GRAPH
 
 ## tarjan
@@ -1283,14 +885,109 @@ bool isBipartite (const vector<vector<int>>& adj) {
 }
 ```
 
-## 二分图最大匹配
+## 二分图最大匹配(匈牙利)
+```cpp
+// ==================== 匈牙利算法 — 二分图最大匹配 ====================
+// O(VE), 1-indexed
+// n: 左部节点数, m: 右部节点数
+// adj[u]: 左部 u 能连到的右部节点列表
+// matchR[v]:  右部 v 当前匹配的左部, 0=未匹配
+// matchL[u]: 左部 u 当前匹配的右部, 0=未匹配
+// vis: 每轮 DFS 的去重标记
+
+int n, m;
+vector<vector<int>> adj;
+vector<int> matchL, matchR, vis;
+
+bool dfs(int u) {
+  for (int v : adj[u]) {
+    if (vis[v]) continue;
+    vis[v] = 1;
+    if (!matchR[v] or dfs(matchR[v])) {
+      matchR[v] = u;
+      matchL[u] = v;
+      return true;
+    }
+  }
+  return false;
+}
+
+int hungarian() {
+  matchR.assign(m + 1, 0);
+  matchL.assign(n + 1, 0);
+  int ans = 0;
+  for (int u = 1; u <= n; ++u) {
+    vis.assign(m + 1, 0);
+    if (dfs(u)) ++ans;
+  }
+  return ans;
+}
+```
+## 二分图匹配(Hopcroft-Karp)
 ```cpp
 
+// ============ Hopcroft-Karp — 二分图最大匹配 O(E·√V) ============
+// 1-indexed, n: 左部, m: 右部
+// 核心: BFS 分层 + DFS 多路增广, 每轮把所有最短增广路一次性找完
+
+int n, m;
+vector<vector<int>> adj;     // 左部 -> 右部
+vector<int> matchL, matchR;  // matchL[u]=v, matchR[v]=u, 0=未匹配
+vector<int> dist;            // 左部点的 BFS 层号
+
+bool bfs() {
+  queue<int> q;
+  for (int u = 1; u <= n; ++u) {
+    if (!matchL[u])
+      dist[u] = 0, q.push(u);  // 所有未匹配左部入队
+    else
+      dist[u] = -1;
+  }
+  bool found = false;
+  while (!q.empty()) {
+    int u = q.front();
+    q.pop();
+    for (int v : adj[u]) {
+      int w = matchR[v];
+      if (w && dist[w] == -1) {  // w 匹配了且未分层
+        dist[w] = dist[u] + 1;
+        q.push(w);
+      } else if (!w) {  // v 未匹配 → 找到增广路终点
+        found = true;
+      }
+    }
+  }
+  return found;  // 还有增广路就继续
+}
+
+bool dfs(int u) {
+  for (int v : adj[u]) {
+    int w = matchR[v];
+    // 只走"下一层"的路径: 未匹配的 v, 或匹配的 w 且 dist[w]==dist[u]+1
+    if (!w || (dist[w] == dist[u] + 1 && dfs(w))) {
+      matchL[u] = v, matchR[v] = u;
+      return true;
+    }
+  }
+  dist[u] = -1;  // 标记为死路, 后续跳过
+  return false;
+}
+
+int hopcroftKarp() {
+  matchL.assign(n + 1, 0);
+  matchR.assign(m + 1, 0);
+  dist.assign(n + 1, 0);
+  int ans = 0;
+  while (bfs()) {  // BFS 分层
+    for (int u = 1; u <= n; ++u)
+      if (!matchL[u]) ans += dfs(u);  // DFS 多路增广
+  }
+  return ans;
+}
 ```
 
 ## prim
 ```cpp
-
 int prim(const vector<vector<PII>>& g) {
   int n = g.size();
   vector<bool> vis(n);
@@ -1314,55 +1011,6 @@ int prim(const vector<vector<PII>>& g) {
   }
   return ans;
 }
-
-int n , k ; 
-
-struct edge { int head ; int w ; } ; 
-
-vector<int> vis ;
-vector<int> dis ; 
-
-vector<vector<edge>> adj ; 
-
-void init() {
-  vis.resize( n + 1 ) ; 
-  dis.resize( n + 1 , INT_MAX / 2 ) ; 
-  adj.resize( n + 1 ) ; 
-}
-
-int prim( int start ) {
-  vis[start] = true ; dis[start] = 0 ; 
-  for ( const auto &[h , w] : adj[start] ) {
-    dis[h] = min( dis[h] , w ) ;  
-  }
-  int res = 0 ; 
-  while ( 1 ) { 
-    int mnh = -1 , mnw = INT_MAX ; 
-    for ( int i = 1 ; i <= n ; i ++ ) {
-      if ( !vis[i] && mnw > dis[i] ) {
-        mnw = dis[i] ;  
-        mnh = i ; 
-      }
-    }
-
-    if ( mnh == -1 ) break ; 
-
-    res += mnw ; 
-    vis[mnh] = 1 ; 
-    dis[mnh] = 0 ; 
-
-    for ( auto &[h , w] : adj[mnh] ) {
-      dis[h] = min( dis[h] , w ) ; 
-    } 
-
-  }
-
-  for ( int i = 1 ; i <= n ; i ++ ) {
-    dis[i] = INT_MAX / 2 ;
-  }
-
-  return res ; 
-}
 ```
 ## kruskal
 ```cpp
@@ -1381,32 +1029,17 @@ struct edge {
 
 ## Dijkstra
 ```cpp
-auto cmp = [](const array<int, 2>& a, const array<int, 2>& b) {return a[1] > b[1];};
-void dijkstra (int s, vector<vector<edge>>& adj, vector<int>& vis, vector<int>& dis) {
-  priority_queue<array<int, 2>> pq; pq.push({s, 0}); dis[s] = 0;
+using pii = pair<int, int>;
+auto dijkstra = [&](int s, vector<vector<pii>>& adj, vector<int>& vis, vector<int>& dis) -> void {
+  priority_queue<pii, vector<pii>, greater<pii>> pq; pq.push({0, s}); dis[s] = 0;
   while (!pq.empty()) {
-    auto [u, w] = pq.top(); pq.pop();
+    auto [w, u] = pq.top(); pq.pop();
     if (vis[u]) continue; vis[u] = 1;
-    for(const auto &[v, ww] : adj[u]) if (dis[v] > w + ww) {
-       dis[v] = w + ww, pq.push({v, dis[v]});
+    for(auto &[v, ww] : adj[u]) if (dis[v] > w + ww) {
+      dis[v] = w + ww, pq.emplace(pair(dis[v], v));
     }
   }
-}
-
-auto cmp = [](const array<int, 2>& a, const array<int, 2>& b) {return a[1] > b[1];};
-
-int dijkstra (int s, int t, vector<vector<array<int, 2>>>& adj, vector<int>& vis, vector<int>& dis) {
-  priority_queue<array<int, 2>, vector<array<int, 2>>, decltype(cmp)> pq(cmp); pq.push({s, 0}); dis[s] = 0;
-  while (!pq.empty()) {
-    auto [u, w] = pq.top(); pq.pop();
-    if (u == t) return w;
-    if (vis[u]) continue; vis[u] = 1;
-    for(const auto &[v, ww] : adj[u]) if (dis[v] > w + ww) {
-       dis[v] = w + ww, pq.push({v, dis[v]});
-    }
-  }
-  return -1; 
-}
+};
 ```
 ## Floyd
 ```cpp
@@ -1459,45 +1092,6 @@ int spfa(int s, int t, vector<vector<array<int, 2>>>& adj) {
   return dis[t];
 }
 ```
-
-## LCA
-```cpp
-// LCA
-int n; 
-vector<int> dep;
-vector<vector<int>> adj, fa;
-cin >> n;
-adj.assign(n + 1, {}); dep.assign(n + 1, 0);
-fa.assign(__lg(n) + 1, vector<int>(n + 1, 0));
-
-void dfs(int u, int f) {
-  fa[0][u] = f;
-  dep[u] = dep[f] + 1;
-  for(const int &v : adj[u]) if (v != f) dfs(v, u);
-}
-
-void init(){
-  for(int i = 1; i <= __lg(n); i ++) {
-    for(int j = 1; j <= n; j ++) {
-      fa[i][j] = fa[i - 1][fa[i - 1][j]];
-    }
-  }
-}
-
-int lca(int u, int v) {
-  if (dep[u] < dep[v]) swap(u, v);
-  int lim = __lg(n);
-  for(int i = lim; i >= 0; i --) if (dep[fa[i][u]] >= dep[v]) {
-    u = fa[i][u];
-  }
-  if (u == v) return u;
-  for(int i = lim; i >= 0; i --) if (fa[i][u] != fa[i][v]) {
-    u = fa[i][u]; v = fa[i][v];
-  }
-  return fa[0][u];
-}
-
-```
 ## 找最小环 优雅实现
 ```cpp
 auto bfs = [&](int s) -> int {
@@ -1523,7 +1117,6 @@ else if (w[v] > mx2) mx2 = w[v];
 ```
 
 # 树论
-
 ## 树的直径
  - 两遍 dfs 优雅实现
 ```cpp
@@ -1617,6 +1210,44 @@ LCA(RMQ 法)	欧拉序上两点首次出现位置之间的最小值节点 = LCA
 
 路径和	     
 u 到 v 的路径 = 欧拉序上带正负号的前缀和(点权版: 进 +val, 出 -val)
+
+```
+## LCA(倍增)
+```cpp
+// LCA
+int n; 
+vector<int> dep;
+vector<vector<int>> adj, fa;
+cin >> n;
+adj.assign(n + 1, {}); dep.assign(n + 1, 0);
+fa.assign(__lg(n) + 1, vector<int>(n + 1, 0));
+
+void dfs(int u, int f) {
+  fa[0][u] = f;
+  dep[u] = dep[f] + 1;
+  for(const int &v : adj[u]) if (v != f) dfs(v, u);
+}
+
+void init(){
+  for(int i = 1; i <= __lg(n); i ++) {
+    for(int j = 1; j <= n; j ++) {
+      fa[i][j] = fa[i - 1][fa[i - 1][j]];
+    }
+  }
+}
+
+int lca(int u, int v) {
+  if (dep[u] < dep[v]) swap(u, v);
+  int lim = __lg(n);
+  for(int i = lim; i >= 0; i --) if (dep[fa[i][u]] >= dep[v]) {
+    u = fa[i][u];
+  }
+  if (u == v) return u;
+  for(int i = lim; i >= 0; i --) if (fa[i][u] != fa[i][v]) {
+    u = fa[i][u]; v = fa[i][v];
+  }
+  return fa[0][u];
+}
 
 ```
 
@@ -1855,7 +1486,6 @@ class SGT {
   int ask(int l, int r) {
     if (l > r) return 0;
     int res = 0;
-    
     for (l += off - 1, r += off + 1; l ^ r ^ 1; l >>= 1, r >>= 1) {
       if (~l & 1) res = std::max(res, seg[l ^ 1]);
       if (r & 1)  res = std::max(res, seg[r ^ 1]);
@@ -2123,7 +1753,7 @@ void reset(int blk) {
   sort(sorted[blk].begin(), sorted[blk].end());
 } 
 
-void update(int l, int r, int val) {
+void upd(int l, int r, int val) {
   int bl = to(l), br = to(r);
   if (bl == br) {
     for(int i = l; i <= r; i ++) vec[i] += val;
@@ -2136,7 +1766,7 @@ void update(int l, int r, int val) {
   reset(bl); reset(br);
 }
 
-int query(int l, int r, int c) {
+int ask(int l, int r, int c) {
   int bl = to(l), br = to(r), res = -1, t = c;
   if (bl == br) {
     for(int i = l; i <= r; i ++) if (vec[i] + tag[to(i)] < t) res = max(res, vec[i] + tag[to(i)]);
@@ -2170,7 +1800,7 @@ void init() {
   block = sqrt(n);
 }
 
-void update(int l, int r, int val) {
+void upd(int l, int r, int val) {
   int bl = blk(l), br = blk(r);
   if (bl == br) {
     for(int i = l; i <= r; i ++) sum[bl] += val, vec[i] += val;
@@ -2182,7 +1812,7 @@ void update(int l, int r, int val) {
   for(int i = begin(br); i <= r; i ++) vec[i] += val, sum[br] += val; 
 }
 
-int query(int l, int r) {
+int ask(int l, int r) {
   int res = 0;
   int bl = blk(l), br = blk(r);
   if (bl == br) {    
@@ -2627,27 +2257,6 @@ struct LB {
 
 ## st表
 ```cpp
-
-struct ST {
-  int n;
-  vector<vector<int>> f;
-
-  ST(const vector<int>& a) {
-    n = (int)a.size();
-    int K = __lg(n) + 1;
-    f.assign(K, vector<int>(n));
-    f[0] = a;
-    for (int k = 1; k < K; k++) 
-      for (int i = 0; i + (1 << k) <= n; i++)
-        f[k][i] = max(f[k - 1][i], f[k - 1][i + (1 << (k - 1))]);
-  }
-
-  int ask(int l, int r) {
-    int k = __lg(r - l + 1);
-    return max(f[k][l], f[k][r - (1 << k) + 1]);
-  }
-};
-
 class ST {
  private:
   vector<vector<int>> st;
@@ -2674,42 +2283,6 @@ class ST {
 ```
 ## Trie
 ```cpp
-class Trie {
-private :
-  int n, cnt_node = 0;
-  vector<int> cnt;
-  vector<array<int, 64>> trie;
-
-public :
-  Trie (int _n = 0) : n(_n) {cnt.assign(n + 1, 0); trie.assign(n + 1, {});}
-
-  static int to(char c) {
-    if (c <= '9') return c - '0';
-    if (c <= 'Z') return c - 'A' + 10;
-    if (c <= 'z') return c - 'a' + 36;
-  }
-
-  void insert(string s) {
-    int len = s.size(), p = 0;
-    for(int i = 0; i < len; i ++) {
-      int c = to(s[i]);
-      if (!trie[p][c]) trie[p][c] = ++ cnt_node; 
-      p = trie[p][c];
-      cnt[p] ++;
-    }
-  }
-
-  int ask(string s) {
-    int len = s.size(), p = 0;
-    for(int i = 0; i < len; i ++) {
-      int c = to(s[i]);
-      if (!trie[p][c]) return 0;
-      p = trie[p][c];
-    }
-    return cnt[p];
-  }
-};
-
 class Trie {
  public:
   int n, cnt_node = 0;
@@ -2777,6 +2350,7 @@ class Trie {
   }
 };
 ```
+
 ## bitset
 ```cpp
 bitset<8> b1;                 // 全 0: 00000000
@@ -3083,8 +2657,17 @@ bool angle_cmp(Pt a, Pt b) {
   return sgn(a.cross(b)) > 0;
 }
 // 用法: sort(p.begin(), p.end(), angle_cmp);  按逆时针排序
-
+```
+## 点与直线
+```cpp
 // ==================== 直线 / 线段 ====================
+
+using ld = long double;
+const ld PI = acos(-1.0L);
+const ld EPS = 1e-9;
+
+int sgn(ld x) { return (x > EPS) - (x < -EPS); }
+
 struct Line {
   Pt a, b;  // a -> b
   Line() {}
@@ -3159,7 +2742,10 @@ bool lines_parallel(Pt a, Pt b, Pt c, Pt d) {
 bool lines_collinear(Pt a, Pt b, Pt c, Pt d) {
   return sgn(cross(a, b, c)) == 0 && sgn(cross(a, b, d)) == 0;
 }
+```
 
+## 圆
+```cpp
 // ==================== 圆 ====================
 struct Circle {
   Pt o;
@@ -3276,7 +2862,9 @@ ld circle_intersection_area(Circle c1, Circle c2) {
   return c1.r * c1.r * (a1 - sin(2 * a1) / 2) +
          c2.r * c2.r * (a2 - sin(2 * a2) / 2);
 }
-
+```
+## 多边形
+```cpp
 // ==================== 多边形 ====================
 using Polygon = vector<Pt>;
 
@@ -3443,7 +3031,9 @@ Polygon minkowski_sum(const Polygon& a, const Polygon& b) {
   }
   return res;
 }
-
+```
+## 极角排序
+```cpp
 // ==================== 极角排序 / 最近点对 ====================
 // 二维最近点对（分治 O(n log n)）
 pair<Pt, Pt> closest_pair(vector<Pt> pts) {
@@ -3498,36 +3088,22 @@ Pt orthocenter(Pt a, Pt b, Pt c) {
 //  切比雪夫: max(|x1-x2|, |y1-y2|)  ->  (x', y') = (x, y)
 Pt manhattan_to_chebyshev(Pt p) { return {p.x + p.y, p.x - p.y}; }
 Pt chebyshev_to_manhattan(Pt p) { return {(p.x + p.y) / 2, (p.x - p.y) / 2}; }
-```
 
-# vscode 配置调试
 
-## launch.json 初始化配置
- 
-launch 是调试程序 gdb 读取的参数文件
-点击右侧调试中的 建立 launch.json, 选择 gdb 启动
-program 是你编译出来的 exe 的位置, 所以要用 tasks 里面 -o 的文件地址
-agrs 是可以进行配置输入输出的参数, 注意, 参数之间是独立的字符串, 要用 逗号 隔开
-例子: 
-```json
-"program": "${workspaceFolder}/bin\\${fileBasenameNoExtension}.exe" ,
-"args": [
-  "<","'${workspaceFolder}/file/in'",
-  ">","'${workspaceFolder}/file/out'",
-  "2>","'${workspaceFolder}/file/err'",
-],
-```
-## tasks.json
+// 弧度制角度转换
+const ld PI = acos(-1.0L);
+ld deg2rad(ld d) { return d * PI / 180; }
+ld rad2deg(ld r) { return r * 180 / PI; }
 
-tasks 是编译器读取的 参数文件, 负责编译
-ctrl + shift + b 点击页面上的齿轮进行 tasks.json 的新建
-```json
-"args": [
-  "-fdiagnostics-color=always",
-  "-g",
-  "${file}",
-  "-o",
-  "${workspaceFolder}/bin\\${fileBasenameNoExtension}.exe"
-],
+// 角度标准化到[-PI, PI)
+ld norm_angle(ld a) {
+  while (a >= PI) a -= 2 * PI;
+  while (a < -PI) a += 2 * PI;
+  return a;
+}
+
+// 三角形面积（海伦公式）
+ld triangle_area(ld a, ld b, ld c) {
+  ld p = (a + b + c) / 2;
+  return sqrt(max(0.0L, p * (p - a) * (p - b) * (p - c)));
 ```
-这些都是你熟悉的编译参数

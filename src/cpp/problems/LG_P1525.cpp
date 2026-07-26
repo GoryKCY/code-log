@@ -12,9 +12,7 @@ using namespace std;
 
 // REGISTER_REFLECT()
 
-void solve() {
-  
-}
+void solve() {}
 
 int32_t main() {
   std::ios::sync_with_stdio(false);
@@ -29,3 +27,4 @@ int32_t main() {
 
   return 0;
 }
+
