@@ -160,7 +160,7 @@ opencode 内置了 `build`、`plan`、`general`、`explore` 四个主 agent 和 
 description: Deploy the application to production
 agent: code-reviewer
 model: anthropic/claude-sonnet-4-6
-subtask: true
+subtask: truev
 ---
 
 Deploy the application. Branch: $1. $ARGUMENTS

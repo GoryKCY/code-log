@@ -1,0 +1,1 @@
+$$ans = (n-1) + \sum_{v \neq 1}(sz[v] - 1) = (n-1) + \sum_{v \neq 1} sz[v] - (n-1) = \sum_{v \neq 1} sz[v]$$

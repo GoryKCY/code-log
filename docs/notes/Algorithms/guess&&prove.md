@@ -134,3 +134,16 @@ x 以内的素数数量约等于 x / lnx
 耳机你只就是个很好的例子
 10000 > 01111
 这样理解是更容易的
+
+
+最小费用流模型 / 树上节点深度总和的问题转换
+在一棵树里，如果让每个点选一个祖先当父亲，所有点的深度之和 = 所有点的子树大小之和
+
+
+\[
+\text{总深度}
+= \sum_{v} \bigl(\text{v 的祖先个数}\bigr)
+= \sum_{v} \sum_{\substack{u \\ u \text{ 是 } v \text{ 的祖先}}} 1
+\]
+
+$$ a \succ x \;\land\; b \succ x \;\land\; depth_{orig}[a] < depth_{orig}[b] \quad\Longrightarrow\quad a \succ b $$

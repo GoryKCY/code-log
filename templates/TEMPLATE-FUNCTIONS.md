@@ -9,6 +9,16 @@ freopen("in.txt", "r", stdin);
 freopen("out.txt", "w", stdout);
 freopen("err.txt", "w", stderr);
 ```
+
+## 内存换算
+| 单位 | 符号 | 换算关系 | 等于多少个 bit |
+|---|---|---|---|
+| 1 字节 | 1 B | — | 8 b |
+| 1 KB | 1 KB | 2¹⁰ B | 8 × 1024 b |
+| 1 MB | 1 MB | 2²⁰ B | 8 × 1024² b |
+| 1 GB | 1 GB | 2³⁰ B | 8 × 1024³ b |
+| 1 TB | 1 TB | 2⁴⁰ B | 8 × 1024⁴ b |
+
 ## 编译指令
 ```cpp
 g++ -std=c++14 -O2 -Wall -Wextra -Wshadow -o program main.cpp
@@ -259,40 +269,20 @@ signed main() {
 
 ## 对拍程序
 ```cpp
-#include  <bits/stdc++.h>
+#include <bits/stdc++.h>
 using namespace std;
 
-#define ifs ifstream
-#define info(a) string(istreambuf_iterator<char>(a), {})
-#define sys system
-
 int main() {
-  cout << "S: " << "\n";
-  for (int i = 1; i <= 100; i ++) {
-    sys("gen.exe > in.txt");
-    double mb = clock();
-    sys("A.exe < in.txt > my.out");
-    double me = clock();
-    int tim = (me - mb) / CLOCKS_PER_SEC; 
-    sys("bru.exe < in.txt > std.out");
-  
-    ifs in("in.txt"), my("my.out"), std("std.out");
-  
-    if (tim > 2.0) {
-      cout << "TLE ON TEST CASE: " << i << "\n";
-      cout << info(in) << "\n";
-      cout << info(my) << "\n";
-      cout << info(std) << "\n";
-    } else if (sys("dc my.out std.out > nul")) {
-      cout << "WA ON TEST CASE: " << i << "\n";
-      cout << info(in) << "\n";
-      cout << info(my) << "\n";
-      cout << info(std) << "\n";
-    } else {
-      cout << "AC ON TEST CASE: " << i << "\n";
-    }
+  for (int i = 1; ; i ++) {
+    system("gen > in");
+    auto s = chrono::steady_clock::now();
+    system("A < in > out");
+    auto t = chrono::duration<double>(chrono::steady_clock::now() - s).count();
+    system("bru < in > ans");
+    if (t > 2.0) { cout << "TLE #" << i; return 0; }
+    if (system("fc out ans > nul")) { cout << "WA #" << i; return 0; }
+    cout << "AC #" << i << '\n';
   }
-  return 0;
 }
 
 wrong answer 和 tle 那里可以直接 break 然后去看 out 文件即可
@@ -798,7 +788,7 @@ string bit(int x) {
 }
 ```
 
-# GRAPH
+# Graph
 
 ## tarjan
 ```cpp
@@ -1116,7 +1106,7 @@ if (w[v] > mx1) mx2 = mx1, mx1 = w[v];
 else if (w[v] > mx2) mx2 = w[v];
 ```
 
-# 树论
+# Tree
 ## 树的直径
  - 两遍 dfs 优雅实现
 ```cpp
@@ -1251,7 +1241,7 @@ int lca(int u, int v) {
 
 ```
 
-# data structure
+# Data Structure
 ## 并查集
 ```cpp
 // DSU
@@ -2387,7 +2377,7 @@ auto b9 = b1 << 2;
 auto b10 = b1 >> 2;
 ```
 
-# strings
+# String
 
 ## substr
 ```cpp
@@ -2591,12 +2581,17 @@ struct AC_auto {
 ```
 # 计算几何
 
-## 一堆工具
+> 使用方式: 复制 **核心前置** 后再复制目标模块即可独立使用.
+> 每段代码块均有依赖标注.
+
+## 核心前置
 ```cpp
+
 using ld = long double;
 const ld PI = acos(-1.0L);
 const ld EPS = 1e-9;
 
+// 浮点数符号判断: > EPS 返回 1, < -EPS 返回 -1, 否则返回 0
 int sgn(ld x) { return (x > EPS) - (x < -EPS); }
 
 // ==================== 点 / 向量 ====================
@@ -2605,117 +2600,124 @@ struct Pt {
   Pt() : x(0), y(0) {}
   Pt(ld _x, ld _y) : x(_x), y(_y) {}
 
+  // 向量加法
   Pt operator+(Pt b) const { return {x + b.x, y + b.y}; }
+  // 向量减法
   Pt operator-(Pt b) const { return {x - b.x, y - b.y}; }
+  // 数乘
   Pt operator*(ld k) const { return {x * k, y * k}; }
+  // 数除
   Pt operator/(ld k) const { return {x / k, y / k}; }
+  // 判等 (eps 容忍)
   bool operator==(Pt b) const { return sgn(x - b.x) == 0 && sgn(y - b.y) == 0; }
+  // 字典序排序: 先 x 后 y
   bool operator<(Pt b) const {
     return sgn(x - b.x) == 0 ? sgn(y - b.y) < 0 : sgn(x - b.x) < 0;
   }
 
-  ld dot(Pt b) const { return x * b.x + y * b.y; }    // 点积
-  ld cross(Pt b) const { return x * b.y - y * b.x; }  // 叉积（二维外积模长）
-  Pt perp() const { return {-y, x}; }                 // 逆时针旋转 90°
-  Pt perp2() const { return {y, -x}; }                // 顺时针旋转 90°
+  // 点积 a·b = |a||b|cosθ
+  ld dot(Pt b) const { return x * b.x + y * b.y; }
+  // 叉积 a×b = |a||b|sinθ (二维标量, 正=逆时针)
+  ld cross(Pt b) const { return x * b.y - y * b.x; }
+  // 逆时针旋转 90 度
+  Pt perp() const { return {-y, x}; }
+  // 顺时针旋转 90 度
+  Pt perp2() const { return {y, -x}; }
 
-  ld len() const { return hypot(x, y); }     // 模长
-  ld len2() const { return x * x + y * y; }  // 模长平方
-  ld angle() const { return atan2(y, x); }   // 极角 (-PI, PI]
+  // 模长 sqrt(x² + y²)
+  ld len() const { return hypot(x, y); }
+  // 模长平方 x² + y²
+  ld len2() const { return x * x + y * y; }
+  // 极角, 范围 (-PI, PI](相对于 (1, 0) 的角度)
+  ld angle() const { return atan2(y, x); }
 
-  Pt norm() const {  // 单位向量
+  // 单位向量 (方向不变, 长度为 1)
+  Pt norm() const {
     ld l = len();
     return {x / l, y / l};
   }
-  Pt rotate(ld t) const {  // 逆时针旋转 t 弧度
+  // 绕原点逆时针旋转 t 弧度
+  Pt rotate(ld t) const {
     ld c = cos(t), s = sin(t);
     return {x * c - y * s, x * s + y * c};
   }
-  Pt rotate(Pt o, ld t) const {
-    return o + (*this - o).rotate(t);
-  }  // 绕 o 旋转
+  // 绕点 o 逆时针旋转 t 弧度
+  Pt rotate(Pt o, ld t) const { return o + (*this - o).rotate(t); }
 };
 
-// 叉积（标量）：OA × OB，O 为原点
+// --- 向量自由函数 ---
+// 叉积 OA × OB (标量)
 ld cross(Pt a, Pt b) { return a.cross(b); }
+// 叉积 AB × AC (以 A 为原点): 正值 = C 在 AB 左侧
 ld cross(Pt a, Pt b, Pt c) { return (b - a).cross(c - a); }
-
-// 点积（标量）
+// 点积 OA · OB
 ld dot(Pt a, Pt b) { return a.dot(b); }
+// 点积 AB · AC (以 A 为原点)
 ld dot(Pt a, Pt b, Pt c) { return (b - a).dot(c - a); }
-
-// 距离
+// 两点距离
 ld dist(Pt a, Pt b) { return (a - b).len(); }
+// 两点距离平方
 ld dist2(Pt a, Pt b) { return (a - b).len2(); }
-
-// 向量 a 在 b 上的投影长度（带符号）
+// 向量 a 在向量 b 上的投影长度 (带符号)
 ld proj_len(Pt a, Pt b) { return a.dot(b) / b.len(); }
 
-// 极角排序比较器
+// 极角排序比较器: 按逆时针 (叉积正方向) 排序; 共线时按距离由近到远
 bool angle_cmp(Pt a, Pt b) {
   if (sgn(a.cross(b)) == 0) return a.len2() < b.len2();
   return sgn(a.cross(b)) > 0;
 }
-// 用法: sort(p.begin(), p.end(), angle_cmp);  按逆时针排序
-```
-## 点与直线
-```cpp
+
 // ==================== 直线 / 线段 ====================
-
-using ld = long double;
-const ld PI = acos(-1.0L);
-const ld EPS = 1e-9;
-
-int sgn(ld x) { return (x > EPS) - (x < -EPS); }
-
 struct Line {
-  Pt a, b;  // a -> b
+  Pt a, b;                               // 端点 a -> b
   Line() {}
   Line(Pt _a, Pt _b) : a(_a), b(_b) {}
-  Pt dir() const { return b - a; }          // 方向向量
-  ld length() const { return dist(a, b); }  // 线段长度
+  // 方向向量 b - a
+  Pt dir() const { return b - a; }
+  // 线段长度
+  ld length() const { return dist(a, b); }
 };
 
-// 点到直线的垂足
+// 点 c 到直线 ab 的垂足 (投影点)
 Pt project_to_line(Pt a, Pt b, Pt c) {
   Pt ab = b - a;
   return a + ab * ab.dot(c - a) / ab.len2();
 }
 
-// 点关于直线的对称点
+// 点 c 关于直线 ab 的对称点
 Pt reflect(Pt a, Pt b, Pt c) { return project_to_line(a, b, c) * 2 - c; }
 
-// 点到直线距离
+// 点 c 到直线 ab 的距离
 ld dist_to_line(Pt a, Pt b, Pt c) { return abs(cross(a, b, c)) / dist(a, b); }
 
-// 点到线段距离
+// 点 c 到线段 ab 的距离
 ld dist_to_segment(Pt a, Pt b, Pt c) {
-  if (sgn(dot(a, b, c)) <= 0) return dist(a, c);  // c 在 a 左侧
-  if (sgn(dot(b, a, c)) <= 0) return dist(b, c);  // c 在 b 右侧
-  return dist_to_line(a, b, c);                   // 垂足在线段上
+  if (sgn(dot(a, b, c)) <= 0) return dist(a, c);  // c 在 a 外侧
+  if (sgn(dot(b, a, c)) <= 0) return dist(b, c);  // c 在 b 外侧
+  return dist_to_line(a, b, c);                    // 垂足在线段上
 }
 
-// 点到线段的最近点
+// 点 c 到线段 ab 的最近点
 Pt closest_on_segment(Pt a, Pt b, Pt c) {
   Pt ab = b - a;
   ld t = clamp(dot(c - a, ab) / ab.len2(), 0.0L, 1.0L);
   return a + ab * t;
 }
 
-// 点是否在线段上
+// 点 c 是否在线段 ab 上 (含端点)
 bool on_segment(Pt a, Pt b, Pt c) {
   return sgn(cross(a, b, c)) == 0 && sgn(dot(a, b, c)) >= 0 &&
          sgn(dot(b, a, c)) >= 0;
 }
 
-// 两直线交点（假设不平行/不重合）
+// 两直线 ab 和 cd 的交点 (调用前确保不平行/不重合)
 Pt line_intersection(Pt a, Pt b, Pt c, Pt d) {
   Pt u = a - c, v = b - a, w = d - c;
   ld t = w.cross(u) / v.cross(w);
   return a + v * t;
 }
 
-// 两直线交点（表示成 a + t*(b-a), c + s*(d-c)）
+// 两直线交点参数 (t, s): 交点 = a + t(b-a) = c + s(d-c)
 pair<ld, ld> line_intersection_params(Pt a, Pt b, Pt c, Pt d) {
   Pt u = a - c, v = b - a, w = d - c;
   ld den = v.cross(w);
@@ -2724,7 +2726,7 @@ pair<ld, ld> line_intersection_params(Pt a, Pt b, Pt c, Pt d) {
   return {t, s};
 }
 
-// 两线段是否相交（严格: 端点算相交）
+// 两线段 ab 和 cd 是否相交 (端点接触算相交)
 bool segments_intersect(Pt a, Pt b, Pt c, Pt d) {
   if (on_segment(c, d, a) || on_segment(c, d, b) || on_segment(a, b, c) ||
       on_segment(a, b, d))
@@ -2733,37 +2735,42 @@ bool segments_intersect(Pt a, Pt b, Pt c, Pt d) {
          sgn(cross(c, d, a)) * sgn(cross(c, d, b)) < 0;
 }
 
-// 两直线是否平行
+// 两直线 ab 和 cd 是否平行
 bool lines_parallel(Pt a, Pt b, Pt c, Pt d) {
   return sgn((b - a).cross(d - c)) == 0;
 }
 
-// 两直线是否重合
+// 两直线 ab 和 cd 是否重合
 bool lines_collinear(Pt a, Pt b, Pt c, Pt d) {
   return sgn(cross(a, b, c)) == 0 && sgn(cross(a, b, d)) == 0;
 }
-```
 
-## 圆
-```cpp
-// ==================== 圆 ====================
+// ==================== 圆（基础结构 + 外接圆） ====================
 struct Circle {
-  Pt o;
-  ld r;
+  Pt o;       // 圆心
+  ld r;       // 半径
   Circle() : o(0, 0), r(0) {}
   Circle(Pt _o, ld _r) : o(_o), r(_r) {}
 };
 
-// 三点的外接圆
+// 三点 a,b,c 的外接圆 (共线时返回半径为 0 的退化圆)
 Circle circumcircle(Pt a, Pt b, Pt c) {
   Pt u = b - a, v = c - a;
   ld D = u.cross(v) * 2;
-  if (sgn(D) == 0) return Circle(a, 0);  // 共线
+  if (sgn(D) == 0) return Circle(a, 0);
   Pt center;
   center.x = a.x + (u.dot(u) * v.y - v.dot(v) * u.y) / D;
   center.y = a.y + (v.dot(v) * u.x - u.dot(u) * v.x) / D;
   return Circle(center, dist(center, a));
 }
+
+// ==================== 多边形类型别名 ====================
+using Polygon = vector<Pt>;
+```
+
+## 圆
+```cpp
+// 依赖: 核心前置
 
 // 点与圆的位置关系: 0=外部, 1=内部, 2=边界上
 int point_circle_relation(Pt p, Circle c) {
@@ -2772,15 +2779,12 @@ int point_circle_relation(Pt p, Circle c) {
   return sgn(d2 - c.r * c.r) < 0 ? 1 : 0;
 }
 
-// 直线与圆的交点（返回两个交点的 pair）
+// 直线与圆的交点, 返回交点个数 (0/1/2), p1/p2 为出参
 int line_circle_intersection(Line L, Circle C, Pt& p1, Pt& p2) {
   Pt pr = project_to_line(L.a, L.b, C.o);
   ld d = dist(pr, C.o);
-  if (sgn(d - C.r) > 0) return 0;  // 无交点
-  if (sgn(d - C.r) == 0) {
-    p1 = pr;
-    return 1;
-  }  // 相切
+  if (sgn(d - C.r) > 0) return 0;
+  if (sgn(d - C.r) == 0) { p1 = pr; return 1; }
   ld h = sqrt(max(0.0L, C.r * C.r - d * d));
   Pt dir = L.dir().norm() * h;
   p1 = pr - dir;
@@ -2788,11 +2792,11 @@ int line_circle_intersection(Line L, Circle C, Pt& p1, Pt& p2) {
   return 2;
 }
 
-// 两圆的交点
+// 两圆交点, 返回值: -1=重合, 0=无, 1=相切, 2=两交点
 int circle_intersection(Circle c1, Circle c2, Pt& p1, Pt& p2) {
   ld d = dist(c1.o, c2.o);
-  if (sgn(d) == 0) {                       // 同心
-    if (sgn(c1.r - c2.r) == 0) return -1;  // 重合
+  if (sgn(d) == 0) {
+    if (sgn(c1.r - c2.r) == 0) return -1;
     return 0;
   }
   if (sgn(d - c1.r - c2.r) > 0 || sgn(d - abs(c1.r - c2.r)) < 0) return 0;
@@ -2805,30 +2809,27 @@ int circle_intersection(Circle c1, Circle c2, Pt& p1, Pt& p2) {
   return sgn(h) == 0 ? 1 : 2;
 }
 
-// 点到圆的切线
+// 点到圆的切线, 返回切线条数 (0/1/2), t1/t2 为圆上的切点
 int tangent_from_point(Pt p, Circle c, Pt& t1, Pt& t2) {
   ld d2 = dist2(p, c.o);
-  if (sgn(d2 - c.r * c.r) < 0) return 0;  // p 在圆内
-  if (sgn(d2 - c.r * c.r) == 0) {         // p 在圆上
-    t1 = p;
-    return 1;
-  }
+  if (sgn(d2 - c.r * c.r) < 0) return 0;
+  if (sgn(d2 - c.r * c.r) == 0) { t1 = p; return 1; }
   ld d = sqrt(d2);
-  ld base_ang = atan2(c.o.y - p.y, c.o.x - p.x);
+  ld base_ang = atan2(p.y - c.o.y, p.x - c.o.x);
   ld ang = acos(c.r / d);
-  t1 = Pt(p.x + c.r * cos(base_ang + ang), p.y + c.r * sin(base_ang + ang));
-  t2 = Pt(p.x + c.r * cos(base_ang - ang), p.y + c.r * sin(base_ang - ang));
+  t1 = Pt(c.o.x + c.r * cos(base_ang + ang), c.o.y + c.r * sin(base_ang + ang));
+  t2 = Pt(c.o.x + c.r * cos(base_ang - ang), c.o.y + c.r * sin(base_ang - ang));
   return 2;
 }
 
-// 两圆公切线（外公切线 + 内公切线）—— 返回切点对的 pair
+// 两圆公切线 (外 + 内), 返回切线条数 (-1=重合), res 为切点对
 int common_tangents(Circle c1, Circle c2, vector<pair<Pt, Pt>>& res) {
   res.clear();
   if (c1.r < c2.r) swap(c1, c2);
   ld d = dist(c1.o, c2.o);
-  if (sgn(d) == 0 && sgn(c1.r - c2.r) == 0) return -1;  // 重合
-  ld ang = atan2(c1.o.y - c2.o.y, c1.o.x - c2.o.x);
-  // 外公切线
+  if (sgn(d) == 0 && sgn(c1.r - c2.r) == 0) return -1;
+  ld ang = atan2(c2.o.y - c1.o.y, c2.o.x - c1.o.x);
+  // 外公切线: 两圆在同侧
   if (sgn(d - abs(c1.r - c2.r)) >= 0) {
     ld a = acos((c1.r - c2.r) / d);
     res.emplace_back(
@@ -2838,7 +2839,7 @@ int common_tangents(Circle c1, Circle c2, vector<pair<Pt, Pt>>& res) {
         Pt(c1.o.x + c1.r * cos(ang - a), c1.o.y + c1.r * sin(ang - a)),
         Pt(c2.o.x + c2.r * cos(ang - a), c2.o.y + c2.r * sin(ang - a)));
   }
-  // 内公切线
+  // 内公切线: 两圆在异侧
   if (sgn(d - c1.r - c2.r) >= 0) {
     ld a = acos((c1.r + c2.r) / d);
     res.emplace_back(
@@ -2848,14 +2849,14 @@ int common_tangents(Circle c1, Circle c2, vector<pair<Pt, Pt>>& res) {
         Pt(c1.o.x + c1.r * cos(ang - a), c1.o.y + c1.r * sin(ang - a)),
         Pt(c2.o.x - c2.r * cos(ang - a), c2.o.y - c2.r * sin(ang - a)));
   }
-  return res.size();
+  return (int)res.size();
 }
 
 // 两圆相交面积
 ld circle_intersection_area(Circle c1, Circle c2) {
   ld d = dist(c1.o, c2.o);
   if (sgn(d - c1.r - c2.r) >= 0) return 0;
-  if (sgn(c1.r - c2.r - d) >= 0 || sgn(c2.r - c1.r - d) >= 0)  // 包含
+  if (sgn(c1.r - c2.r - d) >= 0 || sgn(c2.r - c1.r - d) >= 0)
     return PI * min(c1.r, c2.r) * min(c1.r, c2.r);
   ld a1 = acos((c1.r * c1.r + d * d - c2.r * c2.r) / (2 * c1.r * d));
   ld a2 = acos((c2.r * c2.r + d * d - c1.r * c1.r) / (2 * c2.r * d));
@@ -2863,15 +2864,15 @@ ld circle_intersection_area(Circle c1, Circle c2) {
          c2.r * c2.r * (a2 - sin(2 * a2) / 2);
 }
 ```
+
 ## 多边形
 ```cpp
-// ==================== 多边形 ====================
-using Polygon = vector<Pt>;
+// 依赖: 核心前置
 
-// 多边形面积（带符号：逆时针正，顺时针负）
+// 多边形面积 (带符号: 逆时针正, 顺时针负)
 ld polygon_area(const Polygon& poly) {
   ld area = 0;
-  int n = sz(poly);
+  int n = (int)poly.size();
   for (int i = 0; i < n; i++) area += poly[i].cross(poly[(i + 1) % n]);
   return area / 2;
 }
@@ -2879,7 +2880,7 @@ ld polygon_area(const Polygon& poly) {
 // 多边形周长
 ld polygon_perimeter(const Polygon& poly) {
   ld p = 0;
-  int n = sz(poly);
+  int n = (int)poly.size();
   for (int i = 0; i < n; i++) p += dist(poly[i], poly[(i + 1) % n]);
   return p;
 }
@@ -2888,7 +2889,7 @@ ld polygon_perimeter(const Polygon& poly) {
 Pt polygon_centroid(const Polygon& poly) {
   Pt c(0, 0);
   ld area = 0, total = 0;
-  int n = sz(poly);
+  int n = (int)poly.size();
   for (int i = 0; i < n; i++) {
     area = poly[i].cross(poly[(i + 1) % n]);
     c.x += (poly[i].x + poly[(i + 1) % n].x) * area;
@@ -2899,9 +2900,9 @@ Pt polygon_centroid(const Polygon& poly) {
   return {c.x / (6 * total), c.y / (6 * total)};
 }
 
-// 点与多边形位置关系: 1=内部, 0=边上, -1=外部 (winding number)
+// 点与多边形位置关系: 1=内部, 0=边上, -1=外部 (winding number 算法)
 int point_in_polygon(const Polygon& poly, Pt p) {
-  int n = sz(poly), wn = 0;
+  int n = (int)poly.size(), wn = 0;
   for (int i = 0; i < n; i++) {
     if (on_segment(poly[i], poly[(i + 1) % n], p)) return 0;
     if (poly[i].y <= p.y) {
@@ -2920,17 +2921,16 @@ int point_in_polygon(const Polygon& poly, Pt p) {
 // 判断多边形顶点顺序是否逆时针
 bool is_ccw(const Polygon& poly) { return sgn(polygon_area(poly)) > 0; }
 
-// 凸包 (Andrew's monotone chain)
+// 凸包 (Andrew's monotone chain, O(n log n))
 Polygon convex_hull(vector<Pt> pts) {
-  if (sz(pts) <= 1) return pts;
+  if ((int)pts.size() <= 1) return pts;
   sort(pts.begin(), pts.end());
   Polygon hull;
   for (int t = 0; t < 2; t++) {
-    int base = sz(hull);
+    int base = (int)hull.size();
     for (Pt p : pts) {
-      while (sz(hull) - base >= 2 &&
-             sgn((hull.back() - hull[sz(hull) - 2]).cross(p - hull.back())) <=
-                 0)
+      while ((int)hull.size() - base >= 2 &&
+             sgn((hull.back() - hull[(int)hull.size() - 2]).cross(p - hull.back())) <= 0)
         hull.pop_back();
       hull.push_back(p);
     }
@@ -2940,9 +2940,9 @@ Polygon convex_hull(vector<Pt> pts) {
   return hull;
 }
 
-// 旋转卡壳：凸多边形直径（最远点对距离）
+// 旋转卡壳: 求凸多边形直径 (最远点对距离)
 ld rotating_calipers(const Polygon& hull) {
-  int n = sz(hull);
+  int n = (int)hull.size();
   if (n <= 2) return dist(hull[0], hull[n - 1]);
   ld ans = 0;
   for (int i = 0, j = 1; i < n; i++) {
@@ -2954,35 +2954,36 @@ ld rotating_calipers(const Polygon& hull) {
   }
   return ans;
 }
+```
 
-// 凸多边形最短距离（两凸包之间）
-ld convex_polygon_distance(const Polygon& p, const Polygon& q) {
-  // 省略实现，需要旋转卡壳的两个多边形版本
-  return 0;
-}
+## 半平面交
+```cpp
+// 依赖: 核心前置
 
-// ==================== 半平面交 ====================
-// 直线 ax+by+c≥0 的半平面，法向量指向内侧
+// 半平面: 有向直线 a->b, 左侧 (叉积 <= 0) 为有效区域
 struct HalfPlane {
-  Pt a, b;  // 有向直线 a -> b，左半平面
+  Pt a, b;
   HalfPlane() {}
   HalfPlane(Pt _a, Pt _b) : a(_a), b(_b) {}
+  // 方向向量
   Pt dir() const { return b - a; }
-  bool contains(Pt p) const {
-    return sgn(cross(a, b, p)) <= 0;
-  }  // ≤0 是左半平面
+  // 点 p 是否在当前半平面内
+  bool contains(Pt p) const { return sgn(cross(a, b, p)) <= 0; }
 };
 
+// 两半平面边界的交点
 Pt hpi_intersection(HalfPlane u, HalfPlane v) {
   return line_intersection(u.a, u.b, v.a, v.b);
 }
 
+// 半平面按极角排序: 角度小的在前; 同角保留最严格 (更内侧) 的
 bool hpi_cmp(HalfPlane u, HalfPlane v) {
   ld a1 = u.dir().angle(), a2 = v.dir().angle();
   if (sgn(a1 - a2) == 0) return sgn(cross(u.a, u.b, v.b)) < 0;
   return a1 < a2;
 }
 
+// 半平面交主算法: 返回所有半平面交集的凸多边形顶点 (双端队列法)
 vector<Pt> half_plane_intersection(vector<HalfPlane> hps) {
   sort(hps.begin(), hps.end(), hpi_cmp);
   deque<HalfPlane> dq;
@@ -2990,39 +2991,41 @@ vector<Pt> half_plane_intersection(vector<HalfPlane> hps) {
   for (auto hp : hps) {
     if (!dq.empty() && sgn(dq.back().dir().angle() - hp.dir().angle()) == 0)
       continue;
-    while (sz(pts) >= 2 && !hp.contains(pts.back())) {
+    while ((int)pts.size() >= 2 && !hp.contains(pts.back())) {
       dq.pop_back();
       pts.pop_back();
     }
-    while (sz(pts) >= 2 && !hp.contains(pts.front())) {
+    while ((int)pts.size() >= 2 && !hp.contains(pts.front())) {
       dq.pop_front();
       pts.pop_front();
     }
     if (!dq.empty()) pts.push_back(hpi_intersection(dq.back(), hp));
     dq.push_back(hp);
   }
-  while (sz(pts) >= 2 && !dq.front().contains(pts.back())) {
+  while ((int)pts.size() >= 2 && !dq.front().contains(pts.back())) {
     dq.pop_back();
     pts.pop_back();
   }
-  while (sz(pts) >= 2 && !dq.back().contains(pts.front())) {
+  while ((int)pts.size() >= 2 && !dq.back().contains(pts.front())) {
     dq.pop_front();
     pts.pop_front();
   }
   pts.push_back(hpi_intersection(dq.back(), dq.front()));
   return vector<Pt>(pts.begin(), pts.end());
 }
+```
 
-// ==================== 闵可夫斯基和 ====================
+## 闵可夫斯基和
+```cpp
+// 依赖: 核心前置
+
+// 两凸多边形的闵可夫斯基和 A⊕B = {p+q | p∈A, q∈B}
 Polygon minkowski_sum(const Polygon& a, const Polygon& b) {
-  int n = sz(a), m = sz(b), i = 0, j = 0;
-  // 找到起始点（最低最左）
+  int n = (int)a.size(), m = (int)b.size(), i = 0, j = 0;
   Pt s = a[0] + b[0];
   Polygon res = {s};
   while (i < n || j < m) {
-    if (j == m ||
-        (i < n &&
-         sgn((a[(i + 1) % n] - a[i]).cross(b[(j + 1) % m] - b[j])) >= 0))
+    if (j == m || (i < n && sgn((a[(i + 1) % n] - a[i]).cross(b[(j + 1) % m] - b[j])) >= 0))
       s = s + a[(i + 1) % n] - a[i], i++;
     else
       s = s + b[(j + 1) % m] - b[j], j++;
@@ -3032,16 +3035,19 @@ Polygon minkowski_sum(const Polygon& a, const Polygon& b) {
   return res;
 }
 ```
-## 极角排序
+
+## 最近点对
 ```cpp
-// ==================== 极角排序 / 最近点对 ====================
-// 二维最近点对（分治 O(n log n)）
+// 依赖: 核心前置
+
+// 二维最近点对 (分治/扫描线, O(n log n))
 pair<Pt, Pt> closest_pair(vector<Pt> pts) {
   sort(pts.begin(), pts.end());
-  set<Pt, decltype([](Pt a, Pt b) { return sgn(a.y - b.y) < 0; })> cand;
+  struct CmpY { bool operator()(Pt a, Pt b) const { return sgn(a.y - b.y) < 0; } };
+  set<Pt, CmpY> cand;
   ld best = 1e18;
   pair<Pt, Pt> ans;
-  for (int i = 0, l = 0; i < sz(pts); i++) {
+  for (int i = 0, l = 0; i < (int)pts.size(); i++) {
     while (sgn(pts[i].x - pts[l].x - best) > 0) cand.erase(pts[l++]);
     auto lo = cand.lower_bound(Pt(pts[i].x, pts[i].y - best));
     auto hi = cand.upper_bound(Pt(pts[i].x, pts[i].y + best));
@@ -3056,54 +3062,60 @@ pair<Pt, Pt> closest_pair(vector<Pt> pts) {
   }
   return ans;
 }
+```
 
-// ==================== 实用工具 ====================
-// 三点共线
+## 实用工具
+```cpp
+// 依赖: 核心前置
+
+// 三点 a,b,c 是否共线
 bool collinear(Pt a, Pt b, Pt c) { return sgn(cross(a, b, c)) == 0; }
 
-// 三角形面积
+// 三角形面积 (用三点坐标)
 ld triangle_area(Pt a, Pt b, Pt c) { return abs(cross(a, b, c)) / 2; }
 
-// 向量 a 在 b 的左侧/右侧
+// 点 p 在有向线段 a->b 的左侧
 bool left_of(Pt a, Pt b, Pt p) { return sgn(cross(a, b, p)) > 0; }
+// 点 p 在有向线段 a->b 的右侧
 bool right_of(Pt a, Pt b, Pt p) { return sgn(cross(a, b, p)) < 0; }
 
-// 向量夹角（0 到 PI）
+// 向量 a 与 b 的夹角, 范围 [0, PI]
 ld angle_between(Pt a, Pt b) {
   return acos(max(-1.0L, min(1.0L, a.dot(b) / (a.len() * b.len()))));
 }
 
-// 三角形重心 / 内心 / 垂心 / 外心
+// 三角形重心 (三条中线交点)
 Pt centroid(Pt a, Pt b, Pt c) { return (a + b + c) / 3; }
+// 三角形内心 (三条角平分线交点, 内切圆圆心)
 Pt incenter(Pt a, Pt b, Pt c) {
   ld la = dist(b, c), lb = dist(c, a), lc = dist(a, b);
   return (a * la + b * lb + c * lc) / (la + lb + lc);
 }
+// 三角形垂心 (三条高线交点)
 Pt orthocenter(Pt a, Pt b, Pt c) {
   return a + b + c - circumcircle(a, b, c).o * 2;
 }
 
-// 曼哈顿距离 → 切比雪夫变换
-//  曼哈顿: |x1-x2| + |y1-y2|  ->  令 (x', y') = (x+y, x-y)
-//  切比雪夫: max(|x1-x2|, |y1-y2|)  ->  (x', y') = (x, y)
+// 曼哈顿距离坐标变换: (x, y) -> (x+y, x-y); 变换后切比雪夫距离 = 原曼哈顿距离
 Pt manhattan_to_chebyshev(Pt p) { return {p.x + p.y, p.x - p.y}; }
+// 切比雪夫距离坐标逆变换: (x, y) -> ((x+y)/2, (x-y)/2)
 Pt chebyshev_to_manhattan(Pt p) { return {(p.x + p.y) / 2, (p.x - p.y) / 2}; }
 
-
-// 弧度制角度转换
-const ld PI = acos(-1.0L);
+// 角度转弧度
 ld deg2rad(ld d) { return d * PI / 180; }
+// 弧度转角度
 ld rad2deg(ld r) { return r * 180 / PI; }
 
-// 角度标准化到[-PI, PI)
+// 角度标准化到 [-PI, PI) 区间
 ld norm_angle(ld a) {
   while (a >= PI) a -= 2 * PI;
   while (a < -PI) a += 2 * PI;
   return a;
 }
 
-// 三角形面积（海伦公式）
+// 三角形面积 (海伦公式 - 已知三边长)
 ld triangle_area(ld a, ld b, ld c) {
   ld p = (a + b + c) / 2;
   return sqrt(max(0.0L, p * (p - a) * (p - b) * (p - c)));
+}
 ```
