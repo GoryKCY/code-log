@@ -3,16 +3,6 @@
 using namespace std;
 
 #define int int64_t
-#define ckmn(x, y)          \
-  do {                      \
-    auto _v = (y);          \
-    if (_v < (x)) (x) = _v; \
-  } while (0)
-#define ckmx(x, y)          \
-  do {                      \
-    auto _v = (y);          \
-    if (_v > (x)) (x) = _v; \
-  } while (0)
 
 #ifdef LOCAL
 #include "__DEBUG_TOOL.h"

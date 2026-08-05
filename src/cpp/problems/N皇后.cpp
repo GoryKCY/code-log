@@ -19,7 +19,7 @@ struct coordinate {
 };
 int n ;
 int count1 = 0 ; 
-vector < struct coordinate > answer ;
+vector < coordinate > answer ;
 char chessborad [10] [10] = { "." } ;
 // functions declarations
 

@@ -2271,17 +2271,125 @@ class ST {
   }
 };
 ```
+## dual-priority_queue
+```cpp
+class DualHeap {
+ public:
+  priority_queue<int> L;                          // 大根堆, 存较小的一半
+  priority_queue<int, vector<int>, greater<>> R;  // 小根堆, 存较大的一半
+
+  void insert(int x) {
+    if (L.empty() || x <= L.top()) L.push(x);
+    else R.push(x);
+    balance();
+  }
+
+  int median() {
+    return L.top();  // L.size() == R.size() + 1 或相等, 左边顶即中位数
+  }
+
+  void balance() {
+    while (L.size() > R.size() + 1) {
+      R.push(L.top()); L.pop();
+    }
+    while (R.size() > L.size()) {
+      L.push(R.top()); R.pop();
+    }
+  }
+
+  void clear() {
+    while (!L.empty()) L.pop();
+    while (!R.empty()) R.pop();
+  }
+};
+```
+## Dyal-Heap
+```cpp
+
+class DualHeap {
+  // L (min-heap): k largest elements,  L.top() = k-th largest
+  // R (max-heap): the rest
+  priority_queue<int, vector<int>, greater<>> L;
+  priority_queue<int> R;
+  unordered_map<int, int> del;
+  int k = 1, sz = 0;
+
+  void clL() { while (!L.empty() && del[L.top()]) { del[L.top()]--; L.pop(); } }
+  void clR() { while (!R.empty() && del[R.top()]) { del[R.top()]--; R.pop(); } }
+
+ public:
+  void set_k(int _k) { k = _k; balance(); }
+  int  size()      { return sz; }
+
+  void insert(int x) {
+    sz++;
+    if (L.empty() || x >= L.top()) L.push(x);
+    else R.push(x);
+    balance();
+  }
+
+  void erase(int x) {
+    del[x]++; sz--;
+    balance();
+  }
+
+  int kth() {
+    if (k > sz) return -1;
+    balance();
+    return L.top();
+  }
+
+  int median() {
+    k = (sz + 1) / 2;       // 下中位数
+    return kth();
+  }
+
+  void clear() {
+    while (!L.empty()) L.pop();
+    while (!R.empty()) R.pop();
+    del.clear();
+    k = 1; sz = 0;
+  }
+
+ private:
+  void balance() {
+    while (!L.empty() && !R.empty() && L.top() < R.top()) {
+      int a = L.top(); L.pop();
+      int b = R.top(); R.pop();
+      L.push(b); R.push(a);
+      clL(); clR();
+    }
+    clL(); clR();
+    while (L.size() > k) { R.push(L.top()); L.pop(); clL(); }
+    while (L.size() < k && !R.empty()) { L.push(R.top()); R.pop(); clR(); }
+    clL(); clR();
+  }
+};
+符号	类型	含义
+L	数据结构	小根堆, 存最大的 k 个元素, L.top() = 第 k 大
+R	数据结构	大根堆, 存其余较小元素
+del	数据结构	懒惰删除计数, key 为待删元素, value 为待删次数
+k	参数	查询目标排名
+sz	运行状态	当前实际元素个数(不含已标记删除的)
+设计要点：
+- erase O(log n) 均摊 — 只标记不真删，堆顶遇删才 pop
+- balance 维护两个不变式：① L.top() >= R.top() ② L 保持约 k 个有效元素
+- median() 返回下中位数，即 k = ceil(sz/2) 位置的数
+```
+
 ## Trie
 ```cpp
 class Trie {
  public:
   int n, cnt_node = 0;
-  vector<int> cnt;
+  vector<int> pass;
+  vector<int> end;
   vector<array<int, 64>> trie;
 
  public:
   Trie(int _n = 0) : n(_n) {
-    cnt.assign(n + 1, 0);
+    pass.assign(n + 1, 0);
+    end.assign(n + 1, 0);
     trie.assign(n + 1, {});
   }
 
@@ -2298,13 +2406,14 @@ class Trie {
       int c = to(ch);
       if (!trie[p][c]) {
         trie[p][c] = ++cnt_node;
-        // 新建节点必须清空，否则旧数据残留会导致错误
         trie[cnt_node].fill(0);
-        cnt[cnt_node] = 0;
+        pass[cnt_node] = 0;
+        end[cnt_node] = 0;
       }
       p = trie[p][c];
-      cnt[p]++;
+      pass[p]++;
     }
+    end[p]++;
   }
 
   int ask(string s) {
@@ -2314,28 +2423,31 @@ class Trie {
       if (!trie[p][c]) return 0;
       p = trie[p][c];
     }
-    return cnt[p];
+    return end[p];
   }
 
-  // 简洁删除：边走边减 cnt，遇到 cnt==0 就断开并返回
   void erase(string s) {
-    int p = 0, parent = 0, last_c = 0;
+    int del = ask(s);
+    if (del == 0) return;
+    int p = 0, fa = 0, lc = 0;
     for (char ch : s) {
       int c = to(ch);
-      parent = p;
-      last_c = c;
+      fa = p; lc = c;
       p = trie[p][c];
-      if (--cnt[p] == 0) {
-        trie[parent][last_c] = 0;
-        return;  // 子树已废弃，后面的节点无需再处理
+      pass[p] -= del;
+      if (pass[p] == 0) {
+        end[p] = 0;
+        trie[fa][lc] = 0;
+        return;
       }
     }
+    end[p] = 0;
   }
 
-  // 多组测试用：只重置根节点和节点计数器
   void clear() {
     trie[0].fill(0);
-    cnt[0] = 0;
+    pass[0] = 0;
+    end[0] = 0;
     cnt_node = 0;
   }
 };
@@ -2579,6 +2691,27 @@ struct AC_auto {
   }
 };
 ```
+# Z-function
+```cpp
+auto z_func = [&](const string& s) -> vector<int> {
+  int n = (int) s.size();
+  vector<int> z(n, 0);
+  for (int i = 1, l = 0, r = 0; i < n; i ++) {
+    if (i <= r) {
+      z[i] = min(r - i + 1, z[i - l]);
+    }
+    while (i + z[i] < n and s[z[i]] == s[i + z[i]]) {
+      z[i] ++;
+    }
+    if (i + z[i] - 1 > r) {
+      l = i;
+      r = i + z[i] - 1;
+    }
+  }
+  return z;
+};
+```
+
 # 计算几何
 
 > 使用方式: 复制 **核心前置** 后再复制目标模块即可独立使用.

@@ -13,7 +13,7 @@ using namespace std;
 // REGISTER_REFLECT()
 
 void solve() {  
-  
+
 } 
     
 int32_t main() {

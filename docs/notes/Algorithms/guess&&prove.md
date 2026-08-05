@@ -147,3 +147,22 @@ x 以内的素数数量约等于 x / lnx
 \]
 
 $$ a \succ x \;\land\; b \succ x \;\land\; depth_{orig}[a] < depth_{orig}[b] \quad\Longrightarrow\quad a \succ b $$
+
+
+
+求 $ \sum_{i=1}^{y} \left\lfloor \frac{x}{i} \right\rfloor $
+```cpp
+void solve() {
+  int x, y;
+  cin >> x >> y;
+  int ans = 0;
+
+  for (int l = 1, r; l <= min(x, y); l = r + 1) {
+    r = min(y, x / (x / l));
+    ans += (x / l) * (r - l + 1);
+  }
+
+  cout << ans << "\n";
+}
+```
+整除分块
