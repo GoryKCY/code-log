@@ -1143,6 +1143,64 @@ auto dfs = [&](this auto&& dfs, int u, int f) -> int {
 dfs(1, 0);
 cout << ans << "\n";
 ```
+## 树上启发式合并
+```cpp
+#include<bits/stdc++.h>
+using namespace std;
+#define int long long
+const int N=1e5+3;
+int col[N],sz[N],son[N],ans[N],mp[N];
+vector<vector<int>>edge(N);
+int sum=0;
+void dfs1(int u,int p){
+    sz[u]=1;
+    son[u]=0;
+    int mx=0;
+    for(int v:edge[u]){
+        if(v==p)continue;
+        dfs1(v,u);
+        sz[u]+=sz[v];
+        if(mx<sz[v]){
+            mx=sz[v];
+            son[u]=v;
+        }
+    }
+}
+void add(int u,int p,int op){
+    if(op==1){
+        if(++mp[col[u]]==1)sum++;
+    }else{
+        if(!--mp[col[u]])sum--;
+    } 
+    for(int v:edge[u]){
+        if(v==p)continue;
+        add(v,u,op);
+    }
+}
+void dfs2(int u,int p,bool keep){
+    //轻儿子
+    for(int v:edge[u]){
+        if(v==p||v==son[u])continue;
+        dfs2(v,u,false);
+    }
+    
+    //重儿子
+    if(son[u])dfs2(son[u],u,true);
+    
+    //统计轻儿子信息
+    for(int v:edge[u]){
+        if(v==p||v==son[u])continue;
+        add(v,u,1);
+    }
+    
+    //统计自己信息
+    if(++mp[col[u]]==1)sum++;
+    ans[u]=sum;
+    
+    //删除当前轻儿子信息以便统计下一个轻儿子
+    if(!keep)add(u,p,-1);
+}
+```
 
 ## 树的中心(让最远路径最短)
 ```cpp
@@ -2691,7 +2749,7 @@ struct AC_auto {
   }
 };
 ```
-# Z-function
+## Z-function
 ```cpp
 auto z_func = [&](const string& s) -> vector<int> {
   int n = (int) s.size();
@@ -2710,6 +2768,45 @@ auto z_func = [&](const string& s) -> vector<int> {
   }
   return z;
 };
+```
+## little_tools
+```cpp
+// 单分隔符
+auto split = [&](const string& s, char d) -> vector<string> {
+  vector<string> r;
+  istringstream iss(s);
+  string t;
+  while (getline(iss, t, d)) { r.push_back(t); }
+  return r;
+};
+
+// 多分隔符(视为等价)
+auto split = [&](const string& s, const string& d) -> vector<string> {
+  vector<string> r;
+  string c;
+  for (char x : s) {
+    if (d.find(x) != string::npos) {
+      if (c.size()) { r.push_back(c); c.clear(); }
+    } else {
+      c += x;
+    }
+  }
+  if (c.size()) { r.push_back(c); }
+  return r;
+};
+
+// 空白字符拆割
+int n;
+cin >> n;
+cin.ignore();
+
+vector<vector<string>> w(n);
+for (int i = 0; i < n; i ++) {
+  string s;
+  getline(cin, s);
+  istringstream iss(s);
+  w[i] = {istream_iterator<string>(iss), istream_iterator<string>()};
+}
 ```
 
 # 计算几何

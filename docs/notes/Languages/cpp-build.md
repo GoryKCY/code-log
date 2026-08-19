@@ -16,7 +16,7 @@
     编译是 .i 翻译成 .s 文件, 也就是汇编代码
     g++ -s main.i -o main.s
     这个过程就是看语法错误
-
+  
   - Assembler
     从 .s 翻译成 .o(汇编代码翻译成机器码)
     (Assembly code -> Object code)
